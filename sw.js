@@ -1,6 +1,6 @@
 // Mode hors ligne : on garde une copie de l'appli dans le navigateur.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'fb-v9';
+const VERSION = 'fb-v10';
 const FILES = [
   './',
   './index.html',

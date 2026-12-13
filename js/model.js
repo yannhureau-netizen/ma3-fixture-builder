@@ -280,6 +280,7 @@ export function validate(fx) {
     modeNames.add(mn);
     if (!m.channels.length) err(`Le mode « ${mn} » n'a aucun canal.`);
     if (footprint(m) > 512) err(`Le mode « ${mn} » dépasse 512 adresses DMX.`);
+    if (m.announced && m.announced !== footprint(m)) warn(`ATTENTION, mode « ${mn} » : la doc annonce ${m.announced} canaux, la fiche en a ${footprint(m)}. Des adresses sont sûrement décalées, compare avec la doc.`);
 
     const seen = new Set();
     m.channels.forEach((c, i) => {

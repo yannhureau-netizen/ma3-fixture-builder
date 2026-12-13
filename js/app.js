@@ -650,6 +650,7 @@ function renderStep3(f, issues) {
   return `
   <h2>5. Exporter</h2>
   ${errors.length ? `<div class="alert error"><b>À corriger avant d'exporter :</b><ul>${errors.map(e => `<li>${esc(e.text)}</li>`).join('')}</ul></div>` :
+    warns.length ? '<div class="alert ok">Le fichier peut être exporté, mais lis d\'abord les avertissements.</div>' :
     '<div class="alert ok"><b>Tout est bon !</b> Le fichier peut être exporté.</div>'}
   ${warns.length ? `<div class="alert warn"><ul>${warns.map(e => `<li>${esc(e.text)}</li>`).join('')}</ul></div>` : ''}
   ${(() => {

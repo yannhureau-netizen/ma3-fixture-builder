@@ -20,6 +20,11 @@ assert.equal(fixture.modes[0].channels[0].defaultValue, 128);
 assert.equal(fixture.modes[0].channels[2].attribute, 'Tint');
 assert.deepEqual(validate(fixture).filter(i => i.level === 'error'), []);
 assert.equal(notes.filter(n => n.startsWith('ATTENTION')).length, 1);   // seul le mode « Faux »
+// Rappelé à l'export, puis disparaît quand le compte est bon
+const rappel = () => validate(fixture).filter(i => i.level === 'warn' && i.text.startsWith('ATTENTION')).length;
+assert.equal(rappel(), 1);
+fixture.modes[1].announced = footprint(fixture.modes[1]);
+assert.equal(rappel(), 0);
 assert.ok(notes.some(n => n.includes('canal 4')));
 assert.throws(() => parseReply('rien'), /aucune fiche/);
 assert.throws(() => parseReply('{"a": {"b": 1}'), /incomplète/);

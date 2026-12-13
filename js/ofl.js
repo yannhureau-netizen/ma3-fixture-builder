@@ -434,8 +434,8 @@ export async function convertOfl(json, { man = '', key = '', manName = '' } = {}
       used.add(`${geo}|${attr}`);
     }
     channels.forEach(c => { delete c._src; });
-    fx.modes.push({ id: uid(), name: mname, channels });
-    const announced = num(mode.channelCount);
+    const announced = num(mode.channelCount);   // gardé dans le mode : validate() le rappelle à l'export
+    fx.modes.push({ id: uid(), name: mname, channels, ...(announced ? { announced } : {}) });
     if (announced && announced !== footprint({ channels })) notes.unshift(`ATTENTION, mode « ${mname} » : la doc annonce ${announced} canaux, la fiche en a ${footprint({ channels })}. Des adresses sont sûrement décalées, compare avec la doc.`);
   }
   if (!fx.modes.length) throw new Error('aucun mode DMX dans cette fiche');

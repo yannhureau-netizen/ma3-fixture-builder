@@ -59,7 +59,7 @@ Sur l'accueil, **« Depuis un PDF »** crée la fiche à partir de la doc du fab
 2. Colle-la dans [claude.ai](https://claude.ai/new), joins la doc (PDF, photo ou capture du tableau DMX) et envoie.
 3. Colle toute la réponse dans l'appli, ou ouvre le fichier `.json` donné par Claude.
 
-L'appli affiche les points dont Claude doute et prévient si un mode n'a pas le nombre de canaux annoncé par la doc. **Une IA peut se tromper : compare toujours la fiche avec la doc.**
+L'appli affiche les points dont Claude doute et prévient si un mode n'a pas le nombre de canaux annoncé par la doc. Cet avertissement reste affiché à l'étape Exporter tant que le compte n'est pas bon. **Une IA peut se tromper : compare toujours la fiche avec la doc.**
 
 ### Bibliothèque Open Fixture Library (OFL)
 
