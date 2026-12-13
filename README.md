@@ -51,6 +51,16 @@ En cliquant sur **« + Nouveau projecteur »**, choisis un point de départ : fi
 4. **Tester** : un fader par canal, comme sur la console. L'appli affiche la plage et le réglage actifs, la valeur physique (degrés, Hz, %…) et un aperçu du résultat : couleur, intensité, shutter ou strobe, gobo, Pan/Tilt, sous-éléments. Les boutons « Valeurs par défaut », « Plein feu » et « Tout à 0 » donnent un point de départ.
 5. **Exporter** : l'appli vérifie la fiche (erreurs bloquantes et **conseils**, par exemple « Pan en 8 bits », « Intensité par défaut à 255 », « roue reliée à aucun canal »), puis télécharge le fichier `.gdtf`. Le bouton **« Fiche DMX imprimable »** donne un document propre (photo, caractéristiques, roues, tableau de chaque mode) à imprimer ou à enregistrer en PDF.
 
+### Depuis un PDF
+
+Sur l'accueil, **« Depuis un PDF »** crée la fiche à partir de la doc du fabricant, lue par Claude. Aucune clé API : il faut juste un compte claude.ai.
+
+1. Copie la consigne avec le bouton.
+2. Colle-la dans [claude.ai](https://claude.ai/new), joins la doc (PDF, photo ou capture du tableau DMX) et envoie.
+3. Colle toute la réponse dans l'appli, ou ouvre le fichier `.json` donné par Claude.
+
+L'appli affiche les points dont Claude doute et prévient si un mode n'a pas le nombre de canaux annoncé par la doc. **Une IA peut se tromper : compare toujours la fiche avec la doc.**
+
 ### Bibliothèque Open Fixture Library (OFL)
 
 L'[Open Fixture Library](https://open-fixture-library.org) rassemble des centaines de fiches de projecteurs libres, écrites par la communauté. Sur l'accueil, **« Bibliothèque OFL »** :
@@ -136,6 +146,7 @@ Tes projecteurs sont enregistrés automatiquement **dans le navigateur** de cet 
 | `js/starters.js` | Les modèles de départ (PAR, lyres, barre LED…) |
 | `js/tester.js` | Le testeur DMX : plage active, valeur physique, aperçu |
 | `js/dmx-out.js` | La sortie Art-Net / sACN du testeur (envoyée par le serveur local) |
+| `js/pdf.js` | La consigne « Depuis un PDF » et la lecture de la réponse de Claude (test : `node js/pdf.test.mjs`) |
 | `js/ofl.js` | Le catalogue et la conversion des fiches de l'Open Fixture Library |
 | `js/layout.js` | La disposition des pixels (positions, schéma) |
 | `js/print.js` | La fiche DMX imprimable |
@@ -152,7 +163,7 @@ Quand tu modifies des fichiers, change `VERSION` dans `sw.js` pour que l'appli i
 
 ## Pas encore géré (pistes pour la suite)
 
-- Lecture directe d'une page PDF (tableau DMX) pour remplir la fiche
+- Lecture du PDF directement dans l'appli, avec une clé API
 - Canaux virtuels (dimmer virtuel sur un projecteur RGB sans dimmer)
 - Synchronisation des fiches entre appareils
 - Facettes des prismes

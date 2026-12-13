@@ -9,6 +9,7 @@ import { toPngDataUrl, isHex } from './color.js';
 import { loadAll, saveAll, loadPrefs, savePrefs } from './storage.js';
 import { SHAPES, ORDERS, arrangeParts, clearLayout, hasLayout, layoutSvg, fitGroups, isGroup } from './layout.js';
 import { dmxState, detectDmx, buildFrame, scheduleDmx, startDmx, stopDmx } from './dmx-out.js';
+import { PDF_PROMPT, parseReply } from './pdf.js';
 import { loadCatalog, searchCatalog, parseOflUrl, fetchOflFixture, convertOfl, prettyKey } from './ofl.js';
 
 const app = document.getElementById('app');
@@ -33,6 +34,7 @@ const state = {
   layoutOrder: 'normal',
   layoutReverse: false,
   ofl: { status: 'idle', items: [], mans: {}, time: 0, error: '', query: '', busy: false },   // bibliothèque OFL
+  pdfText: '',           // réponse de Claude collée dans « Depuis un PDF »
   targetPart: '',        // sous-élément où les boutons « + … » ajoutent les canaux
 };
 
@@ -179,6 +181,7 @@ function renderHome() {
       <div class="row">
         <button class="btn primary big" data-action="new">+ Nouveau projecteur</button>
         <button class="btn" data-action="ofl" title="Chercher une fiche toute faite dans l'Open Fixture Library et la convertir">Bibliothèque OFL</button>
+        <button class="btn" data-action="pdf" title="Créer la fiche à partir de la doc du fabricant, lue par Claude">Depuis un PDF</button>
         <label class="btn" title="Ouvrir un fichier GDTF (par exemple venu de GDTF Share) pour le corriger">Ouvrir un fichier .gdtf<input type="file" accept=".gdtf,application/zip" data-file="gdtf" hidden></label>
         <label class="btn">Importer une sauvegarde<input type="file" accept=".json,application/json" data-file="import" hidden></label>
         ${list.length ? '<button class="btn" data-action="backup-all">Tout sauvegarder</button>' : ''}
@@ -228,6 +231,10 @@ function renderStarter() {
     <button class="ofl-banner" data-action="ofl">
       <b>Le projecteur existe peut-être déjà dans l'Open Fixture Library</b>
       <span class="muted small">Des centaines de fiches libres à convertir en un clic : c'est souvent plus rapide que de partir de zéro.</span>
+    </button>
+    <button class="ofl-banner" data-action="pdf">
+      <b>Tu as la doc du fabricant en PDF ?</b>
+      <span class="muted small">Claude lit la charte DMX et l'appli crée la fiche.</span>
     </button>
     <div class="cards starters">
       ${STARTERS.map(s => `
@@ -901,6 +908,7 @@ function render() {
   app.innerHTML = state.view === 'home' ? renderHome()
     : state.view === 'starter' ? renderStarter()
     : state.view === 'ofl' ? renderOfl()
+    : state.view === 'pdf' ? renderPdf()
     : state.view === 'print' ? renderPrint(fx())
     : renderEditor();
   document.body.classList.toggle('printing', state.view === 'print');
@@ -1122,6 +1130,20 @@ app.addEventListener('click', e => {
       state.view = 'ofl';
       window.scrollTo(0, 0);
       break;
+    case 'pdf':
+      state.view = 'pdf';
+      window.scrollTo(0, 0);
+      break;
+    case 'pdf-copy':
+      navigator.clipboard.writeText(PDF_PROMPT).then(
+        () => { el.textContent = 'Consigne copiée ✓'; },
+        () => alert('La copie automatique est bloquée : ouvre « Voir la consigne » et copie le texte à la main.'));
+      return;
+    case 'pdf-create':
+      if (state.ofl.busy) return;
+      openOfl(async () => ({ json: parseReply(state.pdfText), man: '', key: '' }))
+        .then(() => { if (state.view === 'edit') state.pdfText = ''; });
+      return;
     case 'ofl-reload':
       loadOflCatalog(true);
       return;
@@ -1496,7 +1518,7 @@ async function openOfl(getter) {
   if (state.view === 'ofl') render();
   try {
     const { json, man, key } = await getter();
-    if (!isOflJson(json)) throw new Error('ce n\'est pas une fiche de l\'Open Fixture Library');
+    if (!isOflJson(json)) throw new Error('ce n\'est pas une fiche au format Open Fixture Library');
     const manName = (state.ofl.mans && state.ofl.mans[man]) || '';
     const { fixture, notes } = await convertOfl(json, { man, key, manName });
     state.fixtures.push(fixture);
@@ -1555,6 +1577,30 @@ function renderOfl() {
     ${o.status === 'error' ? `<p class="ofl-status err">Catalogue indisponible : ${esc(o.error)}. <button class="btn small" data-action="ofl-reload">Réessayer</button></p>` : ''}
     ${oflResultsHtml()}
     ${o.status === 'ready' ? `<p class="muted small">Catalogue du ${new Date(o.time).toLocaleDateString('fr-FR')}. <button class="linkish" data-action="ofl-reload">Mettre à jour</button></p>` : ''}
+  </section>`;
+}
+
+function renderPdf() {
+  return `
+  <section class="home">
+    <div class="home-head">
+      <div>
+        <h1>Depuis un PDF</h1>
+        <p class="muted">Claude lit la charte DMX du fabricant, l'appli en fait une fiche. Ça marche avec un PDF, une photo ou une capture d'écran du tableau.</p>
+      </div>
+      <button class="btn" data-action="home">Retour</button>
+    </div>
+    <ol class="pdf-steps">
+      <li><b>Copie la consigne.</b><br><button class="btn primary" data-action="pdf-copy">Copier la consigne</button>
+        <details><summary>Voir la consigne</summary><textarea readonly rows="10" aria-label="Consigne pour Claude">${esc(PDF_PROMPT)}</textarea></details></li>
+      <li><b>Ouvre <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a></b>, colle la consigne, joins la doc et envoie. Pour une grosse doc, ne joins que les pages de la charte DMX et des roues.</li>
+      <li><b>Colle ici toute la réponse</b>, ou ouvre le fichier .json que Claude t'a donné.
+        <textarea data-ui="pdfText" rows="8" spellcheck="false" aria-label="Réponse de Claude">${esc(state.pdfText)}</textarea>
+        <div class="row">
+          <button class="btn primary" data-action="pdf-create">Créer la fiche</button>
+          <label class="btn">Ouvrir le fichier .json<input type="file" accept=".json,application/json" data-file="ofl" hidden></label>
+        </div></li>
+    </ol>
   </section>`;
 }
 

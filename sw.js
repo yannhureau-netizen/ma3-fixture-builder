@@ -1,6 +1,6 @@
 // Mode hors ligne : on garde une copie de l'appli dans le navigateur.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'fb-v8';
+const VERSION = 'fb-v9';
 const FILES = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const FILES = [
   './js/layout.js',
   './js/dmx-out.js',
   './js/ofl.js',
+  './js/pdf.js',
 ];
 
 self.addEventListener('install', e => {

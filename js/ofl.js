@@ -2,7 +2,7 @@
 // de projecteurs au format JSON. On lit le catalogue et les fiches sur GitHub (le site lui-même
 // n'autorise pas la lecture depuis une autre page), puis on convertit la fiche en fiche de l'appli.
 import { getAttribute, isKnownAttribute, registerAttributes, UNUSED } from './attributes.js';
-import { uid, newFixture, newChannel } from './model.js';
+import { uid, newFixture, newChannel, footprint } from './model.js';
 import { toPngDataUrl } from './color.js';
 import { fitGroups } from './layout.js';
 
@@ -215,11 +215,12 @@ export async function convertOfl(json, { man = '', key = '', manName = '' } = {}
   const fx = newFixture();
   fx.modes = [];
   fx.attrDefs = {};
-  fx.manufacturer = manName || (man ? prettyKey(man) : '');
+  const fromDoc = Array.isArray(json.doubts);   // fiche tirée d'un PDF (voir pdf.js)
+  fx.manufacturer = manName || (man ? prettyKey(man) : String(json.manufacturer || ''));
   fx.name = String(json.name || prettyKey(key) || 'Projecteur');
   fx.shortName = String(json.shortName || '').slice(0, 16);
   const authors = json.meta && Array.isArray(json.meta.authors) ? json.meta.authors.join(', ') : '';
-  fx.description = `Importé d'Open Fixture Library${man && key ? ` (${man}/${key})` : ''}${authors ? `, fiche de ${authors}` : ''}. À vérifier avec la doc du fabricant.`;
+  fx.description = fromDoc ? 'Créé à partir de la doc du fabricant, lue par Claude. Valeurs à vérifier.' : `Importé d'Open Fixture Library${man && key ? ` (${man}/${key})` : ''}${authors ? `, fiche de ${authors}` : ''}. À vérifier avec la doc du fabricant.`;
   if (!fx.manufacturer) notes.push('Le fabricant n\'est pas indiqué dans ce fichier : renseigne-le à l\'étape 1.');
 
   const cats = (json.categories || []).map(c => String(c).toLowerCase());
@@ -434,6 +435,8 @@ export async function convertOfl(json, { man = '', key = '', manName = '' } = {}
     }
     channels.forEach(c => { delete c._src; });
     fx.modes.push({ id: uid(), name: mname, channels });
+    const announced = num(mode.channelCount);
+    if (announced && announced !== footprint({ channels })) notes.unshift(`ATTENTION, mode « ${mname} » : la doc annonce ${announced} canaux, la fiche en a ${footprint({ channels })}. Des adresses sont sûrement décalées, compare avec la doc.`);
   }
   if (!fx.modes.length) throw new Error('aucun mode DMX dans cette fiche');
 
@@ -473,7 +476,10 @@ export async function convertOfl(json, { man = '', key = '', manName = '' } = {}
   if (wide) notes.push(`${wide} octet(s) de précision 24 bits réservés (canal inutilisé) : l'appli gère jusqu'à 16 bits.`);
   if (unknownCh) notes.push(`${unknownCh} canal(aux) introuvables dans la fiche ont été remplacés par des canaux inutilisés.`);
   if (Object.keys(fx.attrDefs).length) notes.push(`Fonctions GDTF ajoutées pour cette fiche : ${Object.keys(fx.attrDefs).join(', ')}.`);
-  notes.push('Les fiches de l\'OFL sont écrites par des bénévoles : vérifie les plages avec le testeur et la doc du fabricant avant le spectacle.');
+  if (fromDoc) json.doubts.forEach(d => notes.push(`À vérifier : ${d}`));
+  notes.push(fromDoc
+    ? 'Claude peut se tromper en lisant un tableau : compare chaque canal avec la doc, puis essaie la fiche avec le testeur.'
+    : 'Les fiches de l\'OFL sont écrites par des bénévoles : vérifie les plages avec le testeur et la doc du fabricant avant le spectacle.');
   if (!Object.keys(fx.attrDefs).length) delete fx.attrDefs;
   return { fixture: fx, notes };
 }
@@ -586,6 +592,7 @@ function mapCap(fx, cap, chName, wheelInfo) {
     case 'Fog': case 'FogOutput': case 'FogType': out.attr = 'Control1'; out.name = cap.comment || 'Fumée'; break;
     default: out.attr = 'Control1'; out.name = cap.comment || t || '';
   }
+  if (cap.gdtf && isKnownAttribute(cap.gdtf)) out.attr = cap.gdtf;
   if (out.attr) ensureAttr(fx, out.attr);
   return out;
 }
